@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en" class=""> 
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Joe's Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-light: #F9FAFB; --text-light: #1F2937; --border-light: #E5E7EB;
+            --bg-dark: #111827; --text-dark: #F9FAFB; --border-dark: #374151;
+            --sidebar-bg-light: #FFFFFF; --sidebar-bg-dark: #1F2937;
+            --message-user-bg-light: #2563EB; --message-user-bg-dark: #2563EB; 
+            --message-user-text-light: #FFFFFF; --message-user-text-dark: #FFFFFF; 
+            --message-bot-bg-light: #E5E7EB; --message-bot-bg-dark: #374151;
+            --message-bot-text-light: #1F2937; --message-bot-text-dark: #F9FAFB;
+        }
+        html.dark {
+            --bg-light: var(--bg-dark);
+            --text-light: var(--text-dark);
+            --border-light: var(--border-dark);
+            --sidebar-bg-light: var(--sidebar-bg-dark);
+            --message-bot-bg-light: var(--message-bot-bg-dark);
+            --message-bot-text-light: var(--message-bot-text-dark);
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: var(--text-light); transition: background-color 0.3s, color 0.3s; overscroll-behavior: none; }
+        #chat-messages { scrollbar-width: thin; scrollbar-color: #9CA3AF #F3F4F6; }
+        #chat-messages::-webkit-scrollbar { width: 6px; }
+        #chat-messages::-webkit-scrollbar-track { background: transparent; }
+        #chat-messages::-webkit-scrollbar-thumb { background-color: #9CA3AF; border-radius: 10px; }
+        .typing-indicator span { height: 8px; width: 8px; background-color: #9CA3AF; border-radius: 50%; display: inline-block; animation: bounce 1.4s infinite ease-in-out both; }
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1.0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        .fade-in { animation: fadeIn 0.5s ease-in-out forwards; }
+        .fade-out { animation: fadeOut 0.5s ease-in-out forwards; }
+    </style>
+    <script>
+        
+        tailwind.config = {
+            darkMode: 'class', 
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#2563EB', 
+                        'light-bg': '#F9FAFB',     
+                        'light-text': '#1F2937',   
+                        'light-border': '#E5E7EB',  
+                        'light-sidebar': '#FFFFFF', 
+                        'light-message-user-bg': '#2563EB', 
+                        'light-message-user-text': '#FFFFFF',
+                        'light-message-bot-bg': '#E5E7EB',  
+                        'light-message-bot-text': '#1F2937',
+
+                        'dark-bg': '#111827',      
+                        'dark-text': '#F9FAFB',  
+                        'dark-border': '#374151',  
+                        'dark-sidebar': '#1F2937', 
+                        'dark-message-user-bg': '#2563EB',
+                        'dark-message-user-text': '#FFFFFF',
+                        'dark-message-bot-bg': '#374151', 
+                        'dark-message-bot-text': '#F9FAFB', 
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-light-bg text-light-text dark:bg-dark-bg dark:text-dark-text">
+
+    
+    <div id="welcome-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-light-bg dark:bg-dark-bg text-center p-8 transition-opacity duration-500">
+        <div class="max-w-md">
+            <h1 class="text-4xl md:text-5xl font-bold text-primary mb-4">Welcome to Joe's Chatbot</h1>
+            <p class="text-lg md:text-xl text-gray-600 dark:text-gray-300 mb-8">A calm space to talk, think, and solve problems. I'm here to listen and help.</p>
+            <button id="enter-chat-btn" class="bg-primary text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-blue-700 dark:hover:bg-blue-500 transition-transform transform hover:scale-105">
+                Start Chatting
+            </button>
+        </div>
+    </div>
+
+    
+    <div id="app-layout" class="hidden h-screen w-screen flex">
+        
+        <aside class="w-20 md:w-64 bg-light-sidebar dark:bg-dark-sidebar p-4 flex flex-col justify-between border-r border-light-border dark:border-dark-border">
+            <div>
+                <div class="flex items-center justify-center md:justify-start gap-3 mb-10">
+                    <svg class="w-8 h-8 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 12a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 0 1-2.555-.337A5.972 5.972 0 0 1 5.41 20.97a5.969 5.969 0 0 1-.474-.065 4.48 4.48 0 0 0 .978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25Z" />
+                    </svg>
+                    <h2 class="text-xl font-bold hidden md:block text-light-text dark:text-dark-text">Joe's Chatbot</h2>
+                </div>
+                <nav class="space-y-2">
+                    <button id="new-chat-btn" class="w-full flex items-center gap-3 p-3 rounded-lg bg-primary text-white font-semibold shadow hover:bg-blue-700 dark:hover:bg-blue-500">
+                        <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                        <span class="hidden md:inline">New Chat</span>
+                    </button>
+                    
+                </nav>
+            </div>
+            <div class="space-y-2">
+                <div id="user-info" class="p-2 text-center md:text-left text-xs text-gray-500 dark:text-gray-400">
+                     User: <span id="user-id-display" class="font-mono block md:inline"></span>
+                </div>
+                <button id="theme-toggle-btn" class="w-full flex items-center gap-3 p-3 rounded-lg text-light-text dark:text-dark-text hover:bg-gray-100 dark:hover:bg-gray-700">
+                    <svg id="theme-icon-light" class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.95-4.243-1.591 1.591M5.25 12H3m4.243-4.95L6.343 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" /></svg>
+                    <svg id="theme-icon-dark" class="w-6 h-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" /></svg>
+                    <span class="hidden md:inline">Toggle Theme</span>
+                </button>
+            </div>
+        </aside>
+
+     
+        <main class="flex-1 flex flex-col h-screen bg-light-bg dark:bg-dark-bg">
+            <div id="chat-messages" class="flex-1 p-6 space-y-4 overflow-y-auto">
+                
+            </div>
+            
+            <div id="typing-indicator" class="p-6 hidden">
+                <div class="flex items-center space-x-2">
+                    <div class="p-3 rounded-lg bg-light-border dark:bg-dark-message-bot-bg shadow">
+                        <div class="typing-indicator"><span></span><span></span><span></span></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-4 md:p-6 border-t border-light-border dark:border-dark-border bg-light-bg dark:bg-dark-bg">
+                <form id="chat-form" class="flex items-center space-x-4">
+                    <input type="text" id="message-input" placeholder="Message Joe..." autocomplete="off" class="flex-grow p-4 bg-gray-50 dark:bg-gray-700 border-transparent rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent outline-none transition duration-150 text-light-text dark:text-dark-text placeholder-gray-500 dark:placeholder-gray-400">
+                    <button type="submit" id="send-button" class="bg-primary text-white p-4 rounded-lg shadow hover:bg-blue-700 dark:hover:bg-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5"><path d="M3.105 2.289a.75.75 0 00-.826.95l1.414 4.949a.75.75 0 00.95.826L11.25 9.25v1.5l-6.507 1.251a.75.75 0 00-.95.826l-1.414 4.949a.75.75 0 00.826.95 28.896 28.896 0 0015.293-7.154.75.75 0 000-1.115A28.897 28.897 0 003.105 2.289z" /></svg>
+                    </button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "YOUR_API_KEY", authDomain: "YOUR_PROJECT_ID.firebaseapp.com", projectId: "YOUR_PROJECT_ID", storageBucket: "YOUR_PROJECT_ID.appspot.com", messagingSenderId: "YOUR_SENDER_ID", appId: "YOUR_APP_ID" };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-chat-app';
+        const geminiApiKey = ""; 
+
+    
+        import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot, orderBy, serverTimestamp, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const enterChatBtn = document.getElementById('enter-chat-btn');
+        const appLayout = document.getElementById('app-layout');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatForm = document.getElementById('chat-form');
+        const messageInput = document.getElementById('message-input');
+        const sendButton = document.getElementById('send-button');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const themeToggleBtn = document.getElementById('theme-toggle-btn');
+        const themeIconLight = document.getElementById('theme-icon-light');
+        const themeIconDark = document.getElementById('theme-icon-dark');
+        const newChatBtn = document.getElementById('new-chat-btn');
+
+        
+        const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUserId = null;
+        let messagesListener = null;
+        let chatHistory = [];
+        
+        const systemInstruction = {
+            role: "system", 
+            parts: [{ text: "Your name is Joe. You are a highly empathetic, calm, and intelligent AI assistant. Your primary purpose is to provide a safe and supportive environment for users to talk, explore their thoughts, and solve problems. You should be a great listener, ask insightful follow-up questions, and offer gentle, constructive guidance. Avoid giving direct advice unless asked, and instead, help users find their own solutions. Maintain a warm, encouraging, and non-judgmental tone at all times. When starting a new conversation, introduce yourself briefly and warmly." }],
+        };
+
+
+        
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                document.documentElement.classList.add('dark');
+                themeIconLight.classList.add('hidden');
+                themeIconDark.classList.remove('hidden');
+            } else {
+                document.documentElement.classList.remove('dark');
+                themeIconLight.classList.remove('hidden');
+                themeIconDark.classList.add('hidden');
+            }
+        }
+
+        function toggleTheme() {
+            const newTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+            localStorage.setItem('theme', newTheme);
+            applyTheme(newTheme);
+        }
+
+        themeToggleBtn.addEventListener('click', toggleTheme);
+
+        
+        const savedTheme = localStorage.getItem('theme');
+        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(savedTheme || (systemPrefersDark ? 'dark' : 'light'));
+
+
+       
+        enterChatBtn.addEventListener('click', () => {
+            welcomeScreen.classList.add('fade-out');
+            welcomeScreen.addEventListener('animationend', () => {
+                welcomeScreen.classList.add('hidden');
+                appLayout.classList.remove('hidden');
+                appLayout.classList.add('fade-in');
+                messageInput.focus();
+            }, { once: true });
+        });
+
+        async function setupAuth() {
+            try {
+                await setPersistence(auth, browserLocalPersistence);
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        currentUserId = user.uid;
+                        userIdDisplay.textContent = user.uid.substring(0, 8) + "..."; 
+                        await loadMessages();
+                        setChatEnabled(true);
+                    } else {
+                        setChatEnabled(false);
+                        userIdDisplay.textContent = "Signing in...";
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error("Auth Error:", error);
+                userIdDisplay.textContent = "Auth Error";
+            }
+        }
+
+        function setChatEnabled(enabled) {
+            messageInput.disabled = !enabled;
+            sendButton.disabled = !enabled;
+        }
+
+        function getMessagesCollectionPath() {
+             return `artifacts/${appId}/users/${currentUserId}/chats`;
+        }
+
+        async function clearChatHistory() {
+            if (!currentUserId) return;
+            console.log("Clearing chat history...");
+            if (messagesListener) messagesListener(); 
+
+            chatMessages.innerHTML = '';
+            chatHistory = []; 
+
+            const collectionPath = getMessagesCollectionPath();
+            const messagesQuery = query(collection(db, collectionPath));
+            const querySnapshot = await getDocs(messagesQuery);
+            const batch = writeBatch(db);
+            querySnapshot.forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+            console.log("Firestore history cleared.");
+
+            await loadMessages(); 
+        }
+
+        newChatBtn.addEventListener('click', clearChatHistory);
+
+
+        async function saveMessage(sender, text) {
+            if (!currentUserId) return;
+            try {
+                await addDoc(collection(db, getMessagesCollectionPath()), {
+                    sender, text, timestamp: serverTimestamp()
+                });
+            } catch (error) {
+                console.error("Error saving message:", error);
+            }
+        }
+
+        async function loadMessages() {
+            if (!currentUserId) return;
+            if (messagesListener) messagesListener();
+
+            const q = query(collection(db, getMessagesCollectionPath()), orderBy("timestamp", "asc"));
+            messagesListener = onSnapshot(q, (snapshot) => {
+                chatMessages.innerHTML = '';
+                const newChatHistory = []; 
+                snapshot.forEach(doc => {
+                    const msg = doc.data();
+                    displayMessage(msg.sender, msg.text);
+                    newChatHistory.push({ role: msg.sender === 'user' ? 'user' : 'model', parts: [{ text: msg.text }] });
+                });
+                chatHistory = newChatHistory; 
+
+                if(snapshot.empty) {
+                    getBotResponse(null, true); 
+                }
+                scrollToBottom();
+            }, (error) => console.error("Error loading messages:", error));
+        }
+
+        
+        function displayMessage(sender, text) {
+            const messageWrapper = document.createElement('div');
+            messageWrapper.className = `flex w-full ${sender === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const messageElement = document.createElement('div');
+            
+            const baseClasses = ['max-w-xl', 'lg:max-w-2xl', 'px-4', 'py-3', 'rounded-2xl', 'shadow-md'];
+            messageElement.classList.add(...baseClasses);
+
+            if (sender === 'user') {
+                
+                const userClasses = ['bg-light-message-user-bg', 'text-light-message-user-text', 'dark:bg-dark-message-user-bg', 'dark:text-dark-message-user-text', 'rounded-br-none'];
+                messageElement.classList.add(...userClasses);
+            } else {
+                
+                const botClasses = ['bg-light-message-bot-bg', 'text-light-message-bot-text', 'dark:bg-dark-message-bot-bg', 'dark:text-dark-message-bot-text', 'rounded-bl-none'];
+                messageElement.classList.add(...botClasses);
+            }
+            messageElement.textContent = text;
+            
+            messageWrapper.appendChild(messageElement);
+            chatMessages.appendChild(messageWrapper);
+        }
+
+        function scrollToBottom() {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTyping(show) {
+            typingIndicator.style.display = show ? 'block' : 'none';
+            if(show) scrollToBottom();
+        }
+
+        
+        async function getBotResponse(userMessage, isIntroduction = false) {
+            showTyping(true);
+            setChatEnabled(false);
+
+            const currentTurnHistory = [...chatHistory]; 
+
+            if (userMessage) { 
+                currentTurnHistory.push({ role: "user", parts: [{ text: userMessage }] });
+            }
+            
+            
+            const maxHistoryTurns = 10; 
+            if (currentTurnHistory.length > maxHistoryTurns * 2) {
+                currentTurnHistory.splice(0, currentTurnHistory.length - (maxHistoryTurns * 2));
+            }
+
+
+            const payload = {
+                contents: currentTurnHistory, 
+                systemInstruction: systemInstruction,
+                generationConfig: {
+                    temperature: 0.7,
+                    
+                }
+            };
+            
+            
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiApiKey}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: { message: "Unknown API error" } })); 
+                    console.error("Gemini API Error Response:", errorData);
+                    throw new Error(`API Error: ${response.status} - ${errorData.error?.message || response.statusText}`);
+                }
+                
+                const result = await response.json();
+                console.log("Gemini API Success Response:", result);
+                
+                let botText = "I'm having a little trouble finding my words right now. Could you try again?";
+                if (result.candidates && result.candidates.length > 0 && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts.length > 0) {
+                   botText = result.candidates[0].content.parts[0].text;
+                } else if(result.promptFeedback?.blockReason) {
+                   console.warn("Gemini response blocked:", result.promptFeedback);
+                   botText = `My response was blocked. Reason: ${result.promptFeedback.blockReason}. Please try rephrasing your message.`;
+                } else {
+                   console.warn("Unexpected Gemini response structure:", result);
+                }
+
+                displayMessage('bot', botText);
+                await saveMessage('bot', botText);
+            } catch (error) {
+                console.error("Gemini API Call Error:", error);
+                displayMessage('bot', `I'm sorry, I've run into a technical issue (${error.message}). Please try again shortly.`);
+               
+            } finally {
+                showTyping(false);
+                setChatEnabled(true);
+                if (!isIntroduction) messageInput.focus();
+            }
+        }
+
+        
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userMessage = messageInput.value.trim();
+            if (userMessage === '' || !currentUserId) return;
+            
+            messageInput.value = '';
+            displayMessage('user', userMessage); 
+            await saveMessage('user', userMessage); 
+            scrollToBottom();
+            
+            await getBotResponse(userMessage);
+        });
+
+        
+        initializeAppCore().catch(console.error);
+        async function initializeAppCore() {
+             await setupAuth();
+             
+        }
+    </script>
+       <footer>
+        <p>&copy; 2025 JoeGPT. All Rights Reserved. @JoeDevs</p>
+    </footer>
+</body>
+</html>
